@@ -49,6 +49,7 @@ flutter test                           # protocol and scan tests
 1. Turn on the treadmill and press **Scan**. The treadmill is listed first, with a running icon.
 2. Tap the treadmill to open the live screen. The ⓘ button lists its Bluetooth services instead.
 3. Press **START** on the console when the app asks. The countdown and then the live values appear.
+4. Tap any value to show it alone on the whole screen. Tap it again to go back.
 
 On Android, allow **Nearby devices** the first time you scan. The screen stays on while the live screen is connected. Leaving the live screen or closing the window disconnects from the treadmill. The belt keeps running.
 
@@ -57,7 +58,8 @@ On Android, allow **Nearby devices** the first time you scan. The screen stays o
 | File | Purpose |
 |---|---|
 | `lib/main.dart` | Scan list and services view |
-| `lib/live_page.dart` | Live screen: connect, register, poll, show the values |
+| `lib/live_page.dart` | Live screen: connect, register, poll, full screen |
+| `lib/live_display.dart` | Live screen layout: big coloured numbers for time, pace and distance, a smaller row for speed and incline; tap a card to show it alone |
 | `lib/fitshow.dart` | Protocol: framing, status decoding, distance estimate |
 | `lib/connections.dart` | Tracks open connections and closes them on exit |
 | `lib/scan_logic.dart` | Picks and sorts likely treadmills in the scan |
@@ -113,6 +115,4 @@ Stop `live.py` with Ctrl+C; it always disconnects from the treadmill.
    - **Still to check:**
      - the incline value
      - time past 59 minutes
-3. **Next:**
-   - a larger, more readable live screen
-   - reconnecting automatically when the link drops
+3. **In progress:** large, readable live screen (dark, full screen, portrait and landscape). Next: reconnecting automatically when the link drops.

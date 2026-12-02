@@ -4,14 +4,15 @@
 // the belt.
 
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ble/universal_ble.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'connections.dart' as ble;
 import 'fitshow.dart';
+import 'live_display.dart';
 
 const pollInterval = Duration(milliseconds: 300);
 
@@ -40,6 +41,8 @@ class _LivePageState extends State<LivePage> {
   @override
   void initState() {
     super.initState();
+    // Full screen: hide the phone's status and navigation bars.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _run();
   }
 
@@ -49,6 +52,7 @@ class _LivePageState extends State<LivePage> {
     _valueSub?.cancel();
     _connSub?.cancel();
     _keepScreenOn(false);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     ble.disconnect(_id);
     super.dispose();
   }
@@ -106,6 +110,7 @@ class _LivePageState extends State<LivePage> {
       _connSub = UniversalBle.connectionStream(_id).listen((c) {
         _connected = c;
         _keepScreenOn(c);
+        if (mounted) setState(() {});
         if (!c) _set('Disconnected');
       });
       await ble.connect(_id);
@@ -135,68 +140,23 @@ class _LivePageState extends State<LivePage> {
   @override
   Widget build(BuildContext context) {
     final w = _workout;
-    final speed = w?.speedKmh ?? 0;
+    final speed = w?.speedKmh;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.name)),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(_message,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 16),
-              Expanded(
-                child: Column(children: [
-                  _Field('Time', w == null ? '--:--' : fmtTime(w.elapsedS!), ''),
-                  _Field('Speed', speed.toStringAsFixed(1), 'km/h'),
-                  _Field('Pace', fmtPace(speed), 'min/km'),
-                  _Field('Distance',
-                      _distanceKm.toStringAsFixed(2), 'km'),
-                  _Field('Incline', '${w?.incline ?? 0}', ''),
-                ]),
+      backgroundColor: LiveColors.background,
+      body: LiveDisplay(
+        title: widget.name,
+        status: _message,
+        connected: _connected,
+        onClose: () => Navigator.of(context).maybePop(),
+        values: w == null
+            ? const LiveValues()
+            : LiveValues(
+                time: fmtTime(w.elapsedS!),
+                speed: speed!.toStringAsFixed(1),
+                pace: fmtPace(speed),
+                distance: _distanceKm.toStringAsFixed(2),
+                incline: '${w.incline}',
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Field extends StatelessWidget {
-  const _Field(this.label, this.value, this.unit);
-  final String label;
-  final String value;
-  final String unit;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context).textTheme;
-    return Expanded(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(width: 110, child: Text(label, style: theme.titleMedium)),
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text(value,
-                  style: theme.displayLarge
-                      ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-            ),
-          ),
-          SizedBox(
-            width: 70,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Text(unit, style: theme.titleMedium),
-            ),
-          ),
-        ],
       ),
     );
   }
